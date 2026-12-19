@@ -24,6 +24,8 @@ All writes, `preview-post-update` and `rest-get` retain their upstream permissio
 
 PHPUnit passes 334 of 334 tests. This version has not been deployed to production.
 
+On UAT, `get-site-settings` is intentionally not exposed in Tools → MCP Access because it duplicates `core/settings-get`, which requires the same `janrenn_read_settings` capability. MCP discovery therefore lists 13 of the 14 remapped read abilities there, and a lookup of `get-site-settings` returns "not found". The ability is still registered by the plugin.
+
 ## Updates
 
 The [`Update URI: false` header](https://make.wordpress.org/core/2021/06/29/introducing-update-uri-plugin-header-in-wordpress-5-8/) opts out of WordPress.org update matching. The fork has no GitHub updater. Review updates manually and exclude this plugin from any external deployment rules targeting upstream.
