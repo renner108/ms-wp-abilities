@@ -31,7 +31,6 @@ class ConfirmationGateFlowTest extends TestCase {
 			),
 		);
 		$this->add( self::TAGGED, $tagged_meta );
-		$this->add( 'miriamschwab/trash-post', $tagged_meta );
 		$this->add( self::UNTAGGED, array( 'mcp' => array( 'public' => true ) ) );
 		$this->add(
 			'other-plugin/hidden-tagged',
@@ -327,11 +326,11 @@ class ConfirmationGateFlowTest extends TestCase {
 		$this->assertSame( 'Delete it? This can\'t be undone.', $result->requests['confirm']['params']['message'] );
 	}
 
-	public function testAnAliasRunsThroughTheGateAsItsCanonicalAbility(): void {
-		$id = $this->ask( array( 'post_id' => 12 ), 'miriamschwab/trash-post' );
-		$this->answer( $id, array( 'allow' => true ), 'accept', array( 'post_id' => 12 ), 'miriamschwab/trash-post' );
-		$this->assertSame( 1, $this->ability()->runs, 'The canonical ability ran.' );
-		$this->assertSame( 0, $this->ability( 'miriamschwab/trash-post' )->runs );
+	public function testFormerAliasCannotRunTheCanonicalAbility(): void {
+		$result = $this->call( array( 'post_id' => 12 ), new Mswpa_Test_Call_Context( true ), 'miriamschwab/trash-post' );
+		$this->assertSame( 'ability_not_found', $result->get_error_code() );
+		$this->assertSame( 0, $this->ability()->runs );
+		$this->assertSame( array(), $this->approvals() );
 	}
 
 	public function testTheGateRefusesUntaggedUnknownAndHiddenAbilities(): void {
@@ -375,16 +374,15 @@ class ConfirmationGateFlowTest extends TestCase {
 		$this->assertSame( array( MSWPA_CONFIRMATION_REDIRECTED ), $this->outcomes() );
 	}
 
-	public function testTheAliasCannotWalkAroundTheBlock(): void {
-		$result = $this->through_execute_ability( 'miriamschwab/trash-post' );
-		$this->assertInstanceOf( WP_Error::class, $result );
-		$this->assertStringContainsString( self::TAGGED, $result->get_error_message(), 'Reported under its canonical name.' );
+	public function testFormerNamespaceDoesNotRedirectToOurAbility(): void {
+		$this->assertFalse( mswpa_ability_needs_confirmation( 'miriamschwab/trash-post' ) );
+		$this->assertSame( array(), $this->outcomes() );
 	}
 
-	public function testTheAliasIsBlockedEvenIfItsOwnRegistrationLostTheTag(): void {
-		// The lookup canonicalizes first, so an alias registered without the tag is still caught.
-		$this->ability( 'miriamschwab/trash-post' )->meta = array( 'mcp' => array( 'public' => true ) );
-		$this->assertInstanceOf( WP_Error::class, $this->through_execute_ability( 'miriamschwab/trash-post' ) );
+	public function testIndependentlyTaggedThirdPartyAbilityStillRequiresConfirmation(): void {
+		$result = $this->through_execute_ability( 'other-plugin/delete-endpoint' );
+		$this->assertSame( 'confirmation_required', $result->get_error_code() );
+		$this->assertStringContainsString( 'other-plugin/delete-endpoint', $result->get_error_message() );
 	}
 
 	public function testAnUntaggedAbilityPassesUntouched(): void {
@@ -400,7 +398,7 @@ class ConfirmationGateFlowTest extends TestCase {
 		$result = $this->through_execute_ability(
 			'mcp-adapter/execute-ability',
 			array(
-				'ability_name' => 'miriamschwab/trash-post',
+				'ability_name' => self::TAGGED,
 				'parameters'   => array( 'post_id' => 12 ),
 			)
 		);

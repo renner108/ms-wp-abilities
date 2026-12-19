@@ -32,24 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Used to scope the registration filters so they never touch `core/*` abilities
  * or another plugin's — their exposure and permissions are not ours to override.
  */
-const MSWPA_ABILITY_PREFIX        = 'ms-wp-abilities/';
-const MSWPA_LEGACY_ABILITY_PREFIX = 'miriamschwab/';
-
-/**
- * Map a legacy `miriamschwab/` alias to its canonical `ms-wp-abilities/` name.
- *
- * Every policy lookup goes through this, so an alias gets exactly the canonical
- * ability's capability, write flag and REST exposure. Other names pass through.
- *
- * @param string $ability_name Ability name, canonical or legacy.
- * @return string The canonical name.
- */
-function mswpa_canonical_ability_name( string $ability_name ): string {
-	if ( 0 === strpos( $ability_name, MSWPA_LEGACY_ABILITY_PREFIX ) ) {
-		return MSWPA_ABILITY_PREFIX . substr( $ability_name, strlen( MSWPA_LEGACY_ABILITY_PREFIX ) );
-	}
-	return $ability_name;
-}
+const MSWPA_ABILITY_PREFIX = 'ms-wp-abilities/';
 
 /**
  * The canonical policy table for this plugin's abilities.
@@ -80,12 +63,12 @@ function mswpa_ability_policy(): array {
 	return array(
 		// Posts and pages.
 		'ms-wp-abilities/get-posts'             => array(
-			'cap'     => 'edit_posts',
+			'cap'     => 'read_private_posts',
 			'write'   => false,
 			'confirm' => false,
 		),
 		'ms-wp-abilities/get-pages'             => array(
-			'cap'     => 'edit_pages',
+			'cap'     => 'read_private_pages',
 			'write'   => false,
 			'confirm' => false,
 		),
@@ -115,24 +98,24 @@ function mswpa_ability_policy(): array {
 			'confirm' => true,
 		),
 		'ms-wp-abilities/get-post-meta'         => array(
-			'cap'     => 'edit_posts',
+			'cap'     => 'read_private_posts',
 			'write'   => false,
 			'confirm' => false,
 		),
 		'ms-wp-abilities/get-post-types'        => array(
-			'cap'     => 'edit_posts',
+			'cap'     => 'read_private_posts',
 			'write'   => false,
 			'confirm' => false,
 		),
 
 		// Taxonomies.
 		'ms-wp-abilities/get-categories'        => array(
-			'cap'     => 'edit_posts',
+			'cap'     => 'read_private_posts',
 			'write'   => false,
 			'confirm' => false,
 		),
 		'ms-wp-abilities/get-tags'              => array(
-			'cap'     => 'edit_posts',
+			'cap'     => 'read_private_posts',
 			'write'   => false,
 			'confirm' => false,
 		),
@@ -144,7 +127,7 @@ function mswpa_ability_policy(): array {
 
 		// Media.
 		'ms-wp-abilities/get-media'             => array(
-			'cap'     => 'upload_files',
+			'cap'     => 'read_private_posts',
 			'write'   => false,
 			'confirm' => false,
 		),
@@ -161,7 +144,7 @@ function mswpa_ability_policy(): array {
 
 		// Site.
 		'ms-wp-abilities/get-custom-css'        => array(
-			'cap'     => 'edit_css',
+			'cap'     => 'janrenn_read_settings',
 			'write'   => false,
 			'confirm' => false,
 		),
@@ -171,24 +154,24 @@ function mswpa_ability_policy(): array {
 			'confirm' => true,
 		),
 		'ms-wp-abilities/get-users'             => array(
-			'cap'     => 'list_users',
+			'cap'     => 'janrenn_read_users',
 			'write'   => false,
 			'confirm' => false,
 		),
 		'ms-wp-abilities/get-site-settings'     => array(
-			'cap'     => 'manage_options',
+			'cap'     => 'janrenn_read_settings',
 			'write'   => false,
 			'confirm' => false,
 		),
 		'ms-wp-abilities/get-menus'             => array(
-			'cap'     => 'edit_theme_options',
+			'cap'     => 'read_private_posts',
 			'write'   => false,
 			'confirm' => false,
 		),
 
 		// Plugins and themes.
 		'ms-wp-abilities/get-plugins'           => array(
-			'cap'     => 'activate_plugins',
+			'cap'     => 'janrenn_read_components',
 			'write'   => false,
 			'confirm' => false,
 		),
@@ -208,7 +191,7 @@ function mswpa_ability_policy(): array {
 			'confirm' => true,
 		),
 		'ms-wp-abilities/get-themes'            => array(
-			'cap'     => 'switch_themes',
+			'cap'     => 'janrenn_read_components',
 			'write'   => false,
 			'confirm' => false,
 		),
@@ -218,7 +201,7 @@ function mswpa_ability_policy(): array {
 			'confirm' => true,
 		),
 		'ms-wp-abilities/get-available-updates' => array(
-			'cap'     => 'update_plugins',
+			'cap'     => 'janrenn_read_components',
 			'write'   => false,
 			'confirm' => false,
 		),
@@ -244,7 +227,7 @@ function mswpa_ability_policy(): array {
  * @return bool True when the ability is registered by this plugin.
  */
 function mswpa_is_own_ability( string $ability_name ): bool {
-	return 0 === strpos( mswpa_canonical_ability_name( $ability_name ), MSWPA_ABILITY_PREFIX );
+	return 0 === strpos( $ability_name, MSWPA_ABILITY_PREFIX );
 }
 
 /**
@@ -257,20 +240,18 @@ function mswpa_is_own_ability( string $ability_name ): bool {
  * @return bool True for a write ability declared in the policy table.
  */
 function mswpa_is_write_ability( string $ability_name ): bool {
-	$ability_name = mswpa_canonical_ability_name( $ability_name );
-	$policy       = mswpa_ability_policy();
+	$policy = mswpa_ability_policy();
 	return isset( $policy[ $ability_name ] ) && true === $policy[ $ability_name ]['write'];
 }
 
 /**
  * Whether the policy table says an ability needs the user's confirmation.
  *
- * @param string $ability_name Ability name, canonical or legacy.
+ * @param string $ability_name Registered ability name.
  * @return bool True when the table marks it `confirm`.
  */
 function mswpa_policy_requires_confirmation( string $ability_name ): bool {
-	$ability_name = mswpa_canonical_ability_name( $ability_name );
-	$policy       = mswpa_ability_policy();
+	$policy = mswpa_ability_policy();
 	return isset( $policy[ $ability_name ]['confirm'] ) && true === $policy[ $ability_name ]['confirm'];
 }
 
@@ -281,8 +262,7 @@ function mswpa_policy_requires_confirmation( string $ability_name ): bool {
  * @return string|null Capability slug, or null when the ability is not in the table.
  */
 function mswpa_required_capability_for( string $ability_name ) {
-	$ability_name = mswpa_canonical_ability_name( $ability_name );
-	$policy       = mswpa_ability_policy();
+	$policy = mswpa_ability_policy();
 	return $policy[ $ability_name ]['cap'] ?? null;
 }
 
@@ -346,8 +326,7 @@ function mswpa_force_no_rest_exposure( array $args, string $ability_name ): arra
  * once per ability per request. The caller passes the answer in, so this stays
  * free of WordPress and testable.
  *
- * Nothing else changes: every permission_callback and the capability floor stay
- * in place, since they are the only checks on 6.9-7.1.
+ * Every version keeps the permission_callback. The floor runs on WordPress 7.1+.
  *
  * @param array  $args         Ability registration args.
  * @param string $ability_name Ability being registered.

@@ -20,11 +20,38 @@ function add_filter( ...$args ) {}
 function register_deactivation_hook( $file, $callback ) {}
 
 function wp_register_ability( $name, $args ) {
+	if ( isset( $GLOBALS['mswpa_namespace_test']['abilities'][ $name ] ) ) {
+		throw new LogicException( 'Duplicate registration: ' . $name );
+	}
 	$GLOBALS['mswpa_namespace_test']['abilities'][ $name ] = $args;
 }
 
 function current_user_can( $cap, ...$args ) {
 	return ! empty( $GLOBALS['mswpa_namespace_test']['caps'][ $cap ] );
+}
+
+function absint( $value ) {
+	return abs( (int) $value );
+}
+
+function get_post( $id ) {
+	return $GLOBALS['mswpa_namespace_test']['posts'][ $id ] ?? (object) array( 'ID' => $id );
+}
+
+function get_post_meta( $id, $key = '', $single = false ) {
+	$meta = $GLOBALS['mswpa_namespace_test']['post_meta'][ $id ] ?? array();
+	if ( '' === $key ) {
+		return $meta;
+	}
+	return $single ? ( $meta[ $key ][0] ?? '' ) : ( $meta[ $key ] ?? array() );
+}
+
+function get_user_meta( $id, $key, $single ) {
+	return $GLOBALS['mswpa_namespace_test']['user_meta'][ $id ][ $key ] ?? null;
+}
+
+function get_users( $args ) {
+	return $GLOBALS['mswpa_namespace_test']['users'];
 }
 
 function sanitize_text_field( $text ) {
@@ -57,12 +84,16 @@ class WP_Error {
 }
 
 /**
- * Stand-in for WP_Ability: the capability floor receives the instance but never reads it.
+ * The registration filter detects WordPress 7.2 by the presence of the getter.
  *
  * Aliased at runtime rather than declared as WP_Ability, because the audit's PHPStan code pass
  * scans tests/ for symbols, and a second, empty WP_Ability would hide the real class's methods.
  */
-final class Mswpa_Test_Ability_Stand_In {}
+final class Mswpa_Test_Ability_Stand_In {
+	public function get_required_capabilities(): array {
+		return array();
+	}
+}
 class_alias( 'Mswpa_Test_Ability_Stand_In', 'WP_Ability' );
 
 function is_wp_error( $value ) {

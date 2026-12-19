@@ -139,7 +139,7 @@ class AbilityPolicyTest extends TestCase {
 		sort( $actual );
 		$this->assertSame( $expected, $actual );
 		$this->assertFalse( mswpa_policy_requires_confirmation( 'ms-wp-abilities/patch-post-content' ) );
-		$this->assertTrue( mswpa_policy_requires_confirmation( 'miriamschwab/trash-post' ), 'An alias answers as its canonical name.' );
+		$this->assertFalse( mswpa_policy_requires_confirmation( 'miriamschwab/trash-post' ) );
 		$this->assertFalse( mswpa_policy_requires_confirmation( 'ms-wp-abilities/no-such-ability' ) );
 	}
 
@@ -199,6 +199,7 @@ class AbilityPolicyTest extends TestCase {
 			'ms-wp-abilities/trash-post',
 			'ms-wp-abilities/create-term',
 			'ms-wp-abilities/update-media-meta',
+			'ms-wp-abilities/request-media-upload',
 			'ms-wp-abilities/install-plugin',
 			'ms-wp-abilities/activate-plugin',
 			'ms-wp-abilities/update-plugin',
@@ -223,6 +224,15 @@ class AbilityPolicyTest extends TestCase {
 			'ms-wp-abilities/get-custom-css',
 			'ms-wp-abilities/get-posts',
 			'ms-wp-abilities/get-pages',
+			'ms-wp-abilities/get-post-meta',
+			'ms-wp-abilities/get-post-types',
+			'ms-wp-abilities/get-categories',
+			'ms-wp-abilities/get-tags',
+			'ms-wp-abilities/get-menus',
+			'ms-wp-abilities/get-site-settings',
+			'ms-wp-abilities/get-plugins',
+			'ms-wp-abilities/get-themes',
+			'ms-wp-abilities/get-available-updates',
 			'ms-wp-abilities/preview-post-update',
 			'ms-wp-abilities/get-media',
 			'ms-wp-abilities/get-users',
@@ -361,7 +371,8 @@ class AbilityPolicyTest extends TestCase {
 			'core site info'    => array( 'core/get-site-info' ),
 			'core user info'    => array( 'core/get-user-info' ),
 			'another plugin'    => array( 'woocommerce/get-orders' ),
-			'similar prefix'    => array( 'miriamschwab-other/get-posts' ),
+			'similar prefix'    => array( 'ms-wp-abilities-other/get-posts' ),
+			'former namespace'  => array( 'miriamschwab/get-posts' ),
 		);
 	}
 
@@ -432,7 +443,7 @@ class AbilityPolicyTest extends TestCase {
 	 */
 	public function testUnclassifiedAbilityIsLeftAlone(): void {
 		$args = array( 'label' => 'X' );
-		$this->assertSame( $args, mswpa_add_required_capabilities( $args, 'miriamschwab/not-a-real-ability', true ) );
+		$this->assertSame( $args, mswpa_add_required_capabilities( $args, 'ms-wp-abilities/not-a-real-ability', true ) );
 	}
 
 	/**
@@ -443,16 +454,16 @@ class AbilityPolicyTest extends TestCase {
 	public function testExistingRequiredCapabilitiesAreKept(): void {
 		$args = mswpa_add_required_capabilities(
 			array( 'required_capabilities' => array( 'upload_files' ) ),
-			'miriamschwab/get-posts',
+			'ms-wp-abilities/get-posts',
 			true
 		);
-		$this->assertSame( array( 'upload_files', 'edit_posts' ), $args['required_capabilities'] );
+		$this->assertSame( array( 'upload_files', 'read_private_posts' ), $args['required_capabilities'] );
 
 		$args = mswpa_add_required_capabilities(
-			array( 'required_capabilities' => array( 'edit_posts' ) ),
-			'miriamschwab/get-posts',
+			array( 'required_capabilities' => array( 'read_private_posts' ) ),
+			'ms-wp-abilities/get-posts',
 			true
 		);
-		$this->assertSame( array( 'edit_posts' ), $args['required_capabilities'], 'The policy capability must not be listed twice.' );
+		$this->assertSame( array( 'read_private_posts' ), $args['required_capabilities'], 'The policy capability must not be listed twice.' );
 	}
 }

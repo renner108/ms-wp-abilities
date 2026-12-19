@@ -40,11 +40,15 @@ class CustomCssTest extends TestCase {
 		$this->assertSame( array( 'stylesheet' => 'new-theme', 'css' => '' ), $result );
 	}
 
-	public function testBothAbilitiesCheckEditCssWithoutRequiringEditPosts(): void {
-		foreach ( array( 'get-custom-css', 'update-custom-css' ) as $name ) {
-			$this->assertTrue( ( $this->ability( $name )['permission_callback'] )() );
-		}
-		$this->assertSame( array( 'edit_css', 'edit_css' ), $GLOBALS['mswpa_css_test']['cap_checks'] );
+	public function testReadingAndUpdatingCssRequireIndependentCapabilities(): void {
+		$read  = $this->ability( 'get-custom-css' )['permission_callback'];
+		$write = $this->ability( 'update-custom-css' )['permission_callback'];
+		$this->assertFalse( $read() );
+		$this->assertTrue( $write() );
+		$GLOBALS['mswpa_css_test']['caps'] = array( 'janrenn_read_settings' => true );
+		$this->assertTrue( $read() );
+		$this->assertFalse( $write() );
+		$this->assertSame( array( 'janrenn_read_settings', 'edit_css', 'janrenn_read_settings', 'edit_css' ), $GLOBALS['mswpa_css_test']['cap_checks'] );
 	}
 
 	public function testOrdinaryPostPermissionsDoNotGrantCssAccess(): void {

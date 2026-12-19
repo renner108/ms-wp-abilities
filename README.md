@@ -1,4 +1,6 @@
-# MS WordPress Abilities
+# MS WordPress Abilities / janrenn FORK
+
+See [FORK.md](FORK.md) for the wpXpress capability mapping and update policy.
 
 Registers a comprehensive set of WordPress abilities — using the [WordPress Abilities API](https://developer.wordpress.org/apis/abilities-api/) introduced in WP 6.9 — and exposes them via the [MCP Adapter](https://github.com/WordPress/mcp-adapter) plugin, so an MCP-speaking AI agent (Claude Desktop, Claude Code, or anything else that can connect to an MCP server) can read and manage a WordPress site's content and configuration through a structured, permission-checked interface.
 
@@ -8,7 +10,7 @@ WordPress's Abilities API gives plugins a standard way to register discrete, per
 
 ## Abilities included
 
-32 abilities: 29 plugin abilities under `ms-wp-abilities/`, plus 3 WordPress core abilities (`get-site-info`, `get-user-info`, `get-environment-info`) explicitly opted into MCP visibility. Existing `miriamschwab/` names remain callable compatibility aliases with identical schemas and callbacks, for the rest of 1.x; they will be removed in 2.0. New integrations and approval rules should use `ms-wp-abilities/`; the server's generated catalog recommends those names without repeating aliases. Neither namespace identifies the acting user: operations still run as the authenticated WordPress account. The plugin also adds one MCP tool, `execute-ability-with-confirmation`, for the eight abilities that ask the user before they run (see Security).
+32 abilities: 29 plugin abilities under `ms-wp-abilities/`, plus 3 WordPress core abilities (`get-site-info`, `get-user-info`, `get-environment-info`) explicitly opted into MCP visibility. Only the canonical names are registered. Operations run as the authenticated WordPress account. The plugin also adds one MCP tool, `execute-ability-with-confirmation`, for the eight abilities that ask the user before they run (see Security).
 
 **Posts and pages**
 - `get-posts` / `get-pages` — retrieve with filtering by status, post type, category, tag, or search
@@ -32,7 +34,7 @@ WordPress's Abilities API gives plugins a standard way to register discrete, per
 - `get-users` — list users with role filtering
 
 **Site**
-- `get-custom-css` / `update-custom-css`: read and replace the active theme's Additional CSS with `edit_css` permission. Read first and preserve existing rules; the update asks the user to confirm. Pass the returned `stylesheet` and complete `css`; an empty string clears CSS, and a changed active theme is rejected.
+- `get-custom-css` / `update-custom-css`: read the active theme's Additional CSS with `janrenn_read_settings` and replace it with `edit_css`. Read first and preserve existing rules; the update asks the user to confirm. Pass the returned `stylesheet` and complete `css`; an empty string clears CSS, and a changed active theme is rejected.
 - `get-site-settings` — site configuration
 - `get-menus` — navigation menus and their items
 
@@ -64,10 +66,10 @@ This plugin grants real, broad control over the WordPress site to whatever MCP c
 
 - **Only connect a trusted MCP client.** Whatever has access to the abilities this plugin registers can act on the site as the authenticated user.
 - **Use an application password scoped to a real Administrator account**, not a shared or over-privileged one, and treat it like any other credential.
-- **Every ability checks one WordPress capability**, and a second check re-applies it from a central table, so an ability whose own check is wrong still can't run. On WordPress 7.2+ that capability is also declared to WordPress as `required_capabilities`. Per-item checks, such as permission to edit a specific post, run inside each ability.
+- **Every plugin ability checks one capability.** On WordPress 7.1+, a second check re-applies it from a central table, so an ability whose own check is wrong still can't run. On WordPress 7.2+ that capability is also declared to WordPress as `required_capabilities`. Per-item checks, such as permission to edit a specific post, run inside each ability.
 - **Review the `rest-write` hard-block list** in the source (`mswpa_rest_write_blocked_reason()`) before relying on it as a safety net — it blocks a short list of especially destructive routes (user writes, force-deleting plugins, site settings writes, permanent deletes), not everything that could go wrong.
 - **Upload links are single-use and short-lived.** Only a hash of each token is stored, it expires after 10 minutes, it is deleted on first use, and the upload runs as the user who requested the link with the `upload_files` check applied again.
-- **Eight hard-to-undo abilities ask the user first.** `apply-post-update`, `trash-post`, `update-custom-css`, `install-plugin`, `activate-plugin`, `update-plugin`, `update-theme` and `rest-write` run through `execute-ability-with-confirmation` (MCP Adapter 0.7+), which shows the user a form describing the exact change and runs only on their yes. `execute-ability` refuses them under either namespace. An approval is single-use, expires after 10 minutes, and is bound to the user, application password, ability and a hash of the parameters. A client without form support runs them as before, and the audit trail marks the run unconfirmed. On older adapters the agent is asked to confirm in conversation.
+- **Eight hard-to-undo abilities ask the user first.** `apply-post-update`, `trash-post`, `update-custom-css`, `install-plugin`, `activate-plugin`, `update-plugin`, `update-theme` and `rest-write` run through `execute-ability-with-confirmation` (MCP Adapter 0.7+), which shows the user a form describing the exact change and runs only on their yes. `execute-ability` refuses them. An approval is single-use, expires after 10 minutes, and is bound to the user, application password, ability and a hash of the parameters. A client without form support runs them as before, and the audit trail marks the run unconfirmed. On older adapters the agent is asked to confirm in conversation.
 - Post content updates are staged by `preview-post-update` and committed by `apply-post-update`.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md). Please do not open a public issue.

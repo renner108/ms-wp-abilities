@@ -1,10 +1,10 @@
-=== MS WordPress Abilities ===
+=== MS WordPress Abilities / janrenn FORK ===
 Contributors: miriamschwab
 Tags: ai, mcp, abilities, rest-api, agents
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.17.2
+Stable tag: 1.17.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ MS WordPress Abilities registers a comprehensive set of WordPress abilities usin
 
 **Abilities included**
 
-29 custom abilities, plus 3 WordPress core abilities exposed for MCP access (`get-site-info`, `get-user-info`, `get-environment-info`). Since 1.15.0 the custom abilities are named `ms-wp-abilities/...`; the older `miriamschwab/...` names still work until 2.0.
+29 custom abilities, plus 3 WordPress core abilities exposed for MCP access (`get-site-info`, `get-user-info`, `get-environment-info`). Only the `ms-wp-abilities/` namespace is registered for custom abilities.
 
 Posts and pages:
 
@@ -45,7 +45,7 @@ Users:
 
 Site:
 
-* `get-custom-css` / `update-custom-css`: read and replace the active theme's Additional CSS with `edit_css` permission. Read first and preserve existing rules; the update asks the user to confirm. Pass the returned `stylesheet` and complete `css`; an empty string clears CSS, and a changed active theme is rejected.
+* `get-custom-css` / `update-custom-css`: read the active theme's Additional CSS with `janrenn_read_settings` and replace it with `edit_css`. Read first and preserve existing rules; the update asks the user to confirm. Pass the returned `stylesheet` and complete `css`; an empty string clears CSS, and a changed active theme is rejected.
 * `get-site-settings` — site configuration
 * `get-menus` — navigation menus and their items
 
@@ -77,7 +77,7 @@ On WordPress 7.1 and later, the page also shows **recent write activity**: the l
 
 **Safety**
 
-Eight abilities change things that are hard to take back: `apply-post-update`, `trash-post`, `update-custom-css`, `install-plugin`, `activate-plugin`, `update-plugin`, `update-theme` and `rest-write`. With MCP Adapter 0.7 or later, these run through a separate tool, `execute-ability-with-confirmation`. It shows the user a form describing the exact change (for example, which post goes to the trash) and runs only after they allow it. `execute-ability` refuses these abilities under either namespace and points the agent to the confirmation tool. An approval works once, expires after 10 minutes, and only for the same user, application password, ability and parameters. If the client can't show forms, the ability runs as it does without the gate, and the audit trail records that it ran unconfirmed. Without MCP Adapter 0.7, the agent is asked to describe the change and wait for the user's yes, as before.
+Eight abilities change things that are hard to take back: `apply-post-update`, `trash-post`, `update-custom-css`, `install-plugin`, `activate-plugin`, `update-plugin`, `update-theme` and `rest-write`. With MCP Adapter 0.7 or later, these run through a separate tool, `execute-ability-with-confirmation`. It shows the user a form describing the exact change (for example, which post goes to the trash) and runs only after they allow it. `execute-ability` refuses these abilities and points the agent to the confirmation tool. An approval works once, expires after 10 minutes, and only for the same user, application password, ability and parameters. If the client can't show forms, the ability runs as it does without the gate, and the audit trail records that it ran unconfirmed. Without MCP Adapter 0.7, the agent is asked to describe the change and wait for the user's yes, as before.
 
 Post content updates are staged by `preview-post-update` and committed by `apply-post-update`. A short list of especially destructive routes is blocked in `rest-write` regardless of approval; see `rest-write` above.
 
@@ -100,7 +100,7 @@ WordPress 6.9 or higher. This plugin uses the `wp_register_ability()` API introd
 
 = What capabilities do the abilities require? =
 
-Each ability checks the appropriate WordPress capability: `edit_posts` for post reads and writes (plus the post type's `edit_others_posts` when create-post credits someone else), `delete_posts` for trashing, `upload_files` for media, `manage_categories` for taxonomy, `list_users` for user listing, `manage_options` for site settings, `activate_plugins` / `install_plugins` / `update_plugins` for plugin management, and `switch_themes` / `update_themes` for theme management, and `edit_css` for Additional CSS. On WordPress 7.2 and later, each ability also declares that capability to WordPress, so WordPress checks it first and can list only the abilities the connected user is allowed to use.
+The wpXpress fork checks read_private_posts for posts, post metadata, post types, categories, tags, media and menus, and read_private_pages for pages. Users require janrenn_read_users, settings and CSS require janrenn_read_settings, and plugins, themes and available updates require janrenn_read_components. Previews and the REST bridge retain edit_posts. Write permissions remain unchanged. On WordPress 7.2 and later, each ability also declares that capability to WordPress, so WordPress checks it first and can list only the abilities the connected user is allowed to use.
 
 = Does the plugin store any data? =
 
@@ -108,7 +108,7 @@ Yes, six things. When a post update is staged via preview-post-update, the pendi
 
 = Which ability namespace should clients use? =
 
-Use `ms-wp-abilities/...`, for example `ms-wp-abilities/create-post`. Existing `miriamschwab/...` names remain callable compatibility aliases with the same schemas, callbacks, permission checks, write restrictions, and audit logging. Alias descriptions point to the canonical names, which the generated MCP catalog lists once. Existing clients keep working; the aliases will be removed in 2.0, so new clients and approval rules should use `ms-wp-abilities/`. The namespace identifies the plugin, not the user performing the operation. The existing category ID is unchanged.
+Use `ms-wp-abilities/...`, for example `ms-wp-abilities/create-post`. Update any clients and approval rules that still reference the former namespace. The existing category ID is unchanged.
 
 == Changelog ==
 

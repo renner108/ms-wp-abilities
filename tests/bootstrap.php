@@ -60,7 +60,6 @@ if ( ! function_exists( '__' ) ) {
 
 require_once __DIR__ . '/../ms-wp-abilities/includes/rest-write-guard.php';
 require_once __DIR__ . '/../ms-wp-abilities/includes/ability-policy.php';
-require_once __DIR__ . '/../ms-wp-abilities/includes/ability-namespace.php';
 require_once __DIR__ . '/../ms-wp-abilities/includes/ability-fields.php';
 require_once __DIR__ . '/../ms-wp-abilities/includes/ability-audit-log.php';
 require_once __DIR__ . '/../ms-wp-abilities/includes/ability-catalog.php';
@@ -111,7 +110,7 @@ function wp_json_encode_fallback( $value ) {
  */
 function mswpa_test_parse_registrations(): array {
 	$source = (string) file_get_contents( __DIR__ . '/../ms-wp-abilities/ms-wp-abilities.php' );
-	$chunks = explode( 'mswpa_register_ability(', $source );
+	$chunks = explode( 'wp_register_ability(', $source );
 	array_shift( $chunks );
 
 	$found = array();

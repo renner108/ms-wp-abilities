@@ -408,12 +408,9 @@ function mswpa_confirmation_read_answer( $responses ): string {
  * looked through to the ability it would run, and so is a call that wraps
  * execute-ability in itself.
  *
- * Every name goes through mswpa_canonical_ability_name() before the tag lookup,
- * so a `miriamschwab/` alias cannot walk around the block (2026-12-05).
- *
  * @param string|null $backing   Ability behind the tool, or null for a direct tool.
  * @param mixed       $args      Tool arguments.
- * @param callable    $is_tagged fn( string $canonical_name ): bool.
+ * @param callable    $is_tagged fn( string $name ): bool.
  * @param int         $depth     Recursion guard; callers leave it at 0.
  * @return string|null The canonical name of the tagged ability reached, or null.
  */
@@ -421,8 +418,7 @@ function mswpa_confirmation_blocked_ability( $backing, $args, callable $is_tagge
 	if ( ! is_string( $backing ) || '' === $backing || $depth > 3 ) {
 		return null;
 	}
-	$name = mswpa_canonical_ability_name( $backing );
-	if ( 'mcp-adapter/execute-ability' === $name ) {
+	if ( 'mcp-adapter/execute-ability' === $backing ) {
 		if ( is_object( $args ) ) {
 			$args = get_object_vars( $args );
 		}
@@ -431,7 +427,7 @@ function mswpa_confirmation_blocked_ability( $backing, $args, callable $is_tagge
 		}
 		return mswpa_confirmation_blocked_ability( $args['ability_name'], $args['parameters'] ?? null, $is_tagged, $depth + 1 );
 	}
-	return $is_tagged( $name ) ? $name : null;
+	return $is_tagged( $backing ) ? $backing : null;
 }
 
 /**

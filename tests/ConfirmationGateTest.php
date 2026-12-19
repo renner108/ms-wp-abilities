@@ -214,29 +214,30 @@ class ConfirmationGateTest extends TestCase {
 		$this->assertSame( 'Allow', $params['requestedSchema']['properties']['allow']['title'] );
 	}
 
-	public function testBlockLooksThroughExecuteAbilityAndCanonicalizes(): void {
+	public function testBlockLooksThroughExecuteAbilityWithExactNames(): void {
 		$seen      = array();
 		$is_tagged = static function ( string $name ) use ( &$seen ): bool {
 			$seen[] = $name;
 			return 'ms-wp-abilities/trash-post' === $name;
 		};
-		$this->assertSame( 'ms-wp-abilities/trash-post', mswpa_confirmation_blocked_ability( 'mcp-adapter/execute-ability', array( 'ability_name' => 'miriamschwab/trash-post' ), $is_tagged ) );
+		$this->assertSame( 'ms-wp-abilities/trash-post', mswpa_confirmation_blocked_ability( 'mcp-adapter/execute-ability', array( 'ability_name' => 'ms-wp-abilities/trash-post' ), $is_tagged ) );
 		$this->assertSame( array( 'ms-wp-abilities/trash-post' ), $seen, 'Looked up by canonical name only.' );
 		$this->assertNull( mswpa_confirmation_blocked_ability( 'mcp-adapter/execute-ability', array( 'ability_name' => 'ms-wp-abilities/get-posts' ), $is_tagged ) );
 		$this->assertNull( mswpa_confirmation_blocked_ability( null, array( 'ability_name' => 'ms-wp-abilities/trash-post' ), $is_tagged ), 'Direct tools pass.' );
 		$this->assertNull( mswpa_confirmation_blocked_ability( 'mcp-adapter/execute-ability', array(), $is_tagged ) );
-		$this->assertSame( 'ms-wp-abilities/trash-post', mswpa_confirmation_blocked_ability( 'miriamschwab/trash-post', array(), $is_tagged ), 'A flat tool for the alias.' );
+		$this->assertSame( 'ms-wp-abilities/trash-post', mswpa_confirmation_blocked_ability( 'ms-wp-abilities/trash-post', array(), $is_tagged ), 'A flat tool for the tagged ability.' );
 		$this->assertSame(
 			'ms-wp-abilities/trash-post',
 			mswpa_confirmation_blocked_ability(
 				'mcp-adapter/execute-ability',
 				(object) array(
 					'ability_name' => 'mcp-adapter/execute-ability',
-					'parameters'   => array( 'ability_name' => 'miriamschwab/trash-post' ),
+					'parameters'   => array( 'ability_name' => 'ms-wp-abilities/trash-post' ),
 				),
 				$is_tagged
 			)
 		);
+		$this->assertNull( mswpa_confirmation_blocked_ability( 'miriamschwab/trash-post', array(), $is_tagged ) );
 		$deep = array( 'ability_name' => 'ms-wp-abilities/trash-post' );
 		for ( $i = 0; $i < 5; $i++ ) {
 			$deep = array(

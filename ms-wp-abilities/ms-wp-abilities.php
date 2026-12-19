@@ -1,9 +1,10 @@
 <?php
 /**
- * Plugin Name:       MS WordPress Abilities
+ * Plugin Name:       MS WordPress Abilities / janrenn FORK
  * Plugin URI:        https://miriamschwab.me/plugins/ms-wp-abilities
  * Description:       Registers WordPress core and custom abilities for MCP Adapter access, enabling AI agents to interact with this WordPress site.
- * Version:           1.17.2
+ * Version:           1.17.2.1
+ * Update URI:        false
  * Author:            Miriam Schwab
  * Author URI:        https://miriamschwab.me
  * License:           GPL-2.0-or-later
@@ -22,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MSWPA_VERSION', '1.17.2' );
+define( 'MSWPA_VERSION', '1.17.2.1' );
 define( 'MSWPA_PREVIEW_EXPIRY_SECS', 600 );
 define( 'MSWPA_ABILITIES_SNAPSHOT_OPTION', 'mswpa_abilities_snapshot' );
 define( 'MSWPA_AUDIT_LOG_OPTION', 'mswpa_write_log' );
@@ -31,7 +32,6 @@ define( 'MSWPA_AUDIT_LOG_OPTION', 'mswpa_write_log' );
 // loading the plugin's hook registrations. See tests/.
 require_once plugin_dir_path( __FILE__ ) . 'includes/rest-write-guard.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/ability-policy.php';
-require_once plugin_dir_path( __FILE__ ) . 'includes/ability-namespace.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/ability-fields.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/ability-audit-log.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/ability-catalog.php';
@@ -149,7 +149,7 @@ add_filter( 'wp_ability_validate_input', 'mswpa_validate_ability_input', 10, 3 )
  * @return true|WP_Error Validation result.
  */
 function mswpa_validate_ability_input( $is_valid, $input, $ability_name ) {
-	if ( 'ms-wp-abilities/rest-write' !== mswpa_canonical_ability_name( $ability_name ) || is_wp_error( $is_valid ) ) {
+	if ( 'ms-wp-abilities/rest-write' !== $ability_name || is_wp_error( $is_valid ) ) {
 		return $is_valid;
 	}
 	if ( ! is_array( $input ) || empty( $input['route'] ) || empty( $input['method'] ) ) {
@@ -286,18 +286,6 @@ function mswpa_register_categories() {
 // Register custom abilities.
 // -------------------------------------------------------------------------
 add_action( 'wp_abilities_api_init', 'mswpa_register_abilities' );
-/**
- * Register canonical names and compatibility aliases with identical callbacks.
- *
- * @param string $name Canonical ability name.
- * @param array  $args Registration arguments.
- * @return void
- */
-function mswpa_register_ability( string $name, array $args ): void {
-	foreach ( mswpa_ability_registrations( $name, $args ) as $registered_name => $registered_args ) {
-		wp_register_ability( $registered_name, $registered_args );
-	}
-}
 
 /**
  * Register all custom abilities in the existing "miriamschwab" category.
@@ -310,7 +298,7 @@ function mswpa_register_abilities() {
 	// POSTS
 	// =========================================================================
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-posts',
 		array(
 			'label'               => __( 'Get Posts', 'ms-wp-abilities' ),
@@ -372,7 +360,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'edit_posts' ),
+			'permission_callback' => fn() => current_user_can( 'read_private_posts' ),
 			'execute_callback'    => function ( $input ) {
 				$args  = array(
 					'numberposts'   => isset( $input['per_page'] ) ? absint( $input['per_page'] ) : 10,
@@ -415,7 +403,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-pages',
 		array(
 			'label'               => __( 'Get Pages', 'ms-wp-abilities' ),
@@ -458,7 +446,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'edit_pages' ),
+			'permission_callback' => fn() => current_user_can( 'read_private_pages' ),
 			'execute_callback'    => function ( $input ) {
 				$args = array(
 					'numberposts' => isset( $input['per_page'] ) ? absint( $input['per_page'] ) : 50,
@@ -496,7 +484,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/create-post',
 		array(
 			'label'               => __( 'Create Post', 'ms-wp-abilities' ),
@@ -630,7 +618,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/patch-post-content',
 		array(
 			'label'               => __( 'Patch Post Content', 'ms-wp-abilities' ),
@@ -712,7 +700,7 @@ function mswpa_register_abilities() {
 	);
 
 	// preview-post-update — extended to support `meta` field (key-value pairs).
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/preview-post-update',
 		array(
 			'label'               => __( 'Preview Post Update', 'ms-wp-abilities' ),
@@ -840,7 +828,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/apply-post-update',
 		array(
 			'label'               => __( 'Apply Post Update', 'ms-wp-abilities' ),
@@ -965,7 +953,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/trash-post',
 		array(
 			'label'               => __( 'Trash Post', 'ms-wp-abilities' ),
@@ -1008,7 +996,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-post-meta',
 		array(
 			'label'               => __( 'Get Post Meta', 'ms-wp-abilities' ),
@@ -1027,7 +1015,7 @@ function mswpa_register_abilities() {
 				),
 			),
 			'output_schema'       => array( 'type' => 'object' ),
-			'permission_callback' => fn() => current_user_can( 'edit_posts' ),
+			'permission_callback' => fn() => current_user_can( 'read_private_posts' ),
 			'execute_callback'    => function ( $input ) {
 				if ( empty( $input['post_id'] ) ) {
 					return new WP_Error( 'missing_post_id', __( 'A post ID is required.', 'ms-wp-abilities' ) );
@@ -1054,7 +1042,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-post-types',
 		array(
 			'label'               => __( 'Get Post Types', 'ms-wp-abilities' ),
@@ -1068,7 +1056,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'edit_posts' ),
+			'permission_callback' => fn() => current_user_can( 'read_private_posts' ),
 			'execute_callback'    => function () {
 				$post_types = get_post_types( array( 'public' => true ), 'objects' );
 				$result = array();
@@ -1091,7 +1079,7 @@ function mswpa_register_abilities() {
 	// TAXONOMY
 	// =========================================================================
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-categories',
 		array(
 			'label'               => __( 'Get Categories', 'ms-wp-abilities' ),
@@ -1110,7 +1098,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'edit_posts' ),
+			'permission_callback' => fn() => current_user_can( 'read_private_posts' ),
 			'execute_callback'    => function ( $input ) {
 				$categories = get_categories(
 					array(
@@ -1136,7 +1124,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-tags',
 		array(
 			'label'               => __( 'Get Tags', 'ms-wp-abilities' ),
@@ -1155,7 +1143,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'edit_posts' ),
+			'permission_callback' => fn() => current_user_can( 'read_private_posts' ),
 			'execute_callback'    => function ( $input ) {
 				$tags   = get_tags(
 					array(
@@ -1180,7 +1168,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/create-term',
 		array(
 			'label'               => __( 'Create Term', 'ms-wp-abilities' ),
@@ -1240,7 +1228,7 @@ function mswpa_register_abilities() {
 	// MEDIA
 	// =========================================================================
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-media',
 		array(
 			'label'               => __( 'Get Media', 'ms-wp-abilities' ),
@@ -1277,7 +1265,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'upload_files' ),
+			'permission_callback' => fn() => current_user_can( 'read_private_posts' ),
 			'execute_callback'    => function ( $input ) {
 				$args = array(
 					'numberposts' => isset( $input['per_page'] ) ? absint( $input['per_page'] ) : 20,
@@ -1317,7 +1305,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/update-media-meta',
 		array(
 			'label'               => __( 'Update Media Meta', 'ms-wp-abilities' ),
@@ -1375,7 +1363,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/request-media-upload',
 		array(
 			'label'               => __( 'Request Media Upload', 'ms-wp-abilities' ),
@@ -1455,7 +1443,7 @@ function mswpa_register_abilities() {
 	// USERS
 	// =========================================================================
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-users',
 		array(
 			'label'               => __( 'Get Users', 'ms-wp-abilities' ),
@@ -1480,7 +1468,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'list_users' ),
+			'permission_callback' => fn() => current_user_can( 'janrenn_read_users' ),
 			'execute_callback'    => function ( $input ) {
 				$args = array(
 					'number'  => isset( $input['per_page'] ) ? absint( $input['per_page'] ) : 20,
@@ -1512,7 +1500,7 @@ function mswpa_register_abilities() {
 	// SITE
 	// =========================================================================
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-custom-css',
 		array(
 			'label'               => __( 'Get Custom CSS', 'ms-wp-abilities' ),
@@ -1524,7 +1512,7 @@ function mswpa_register_abilities() {
 				'additionalProperties' => false,
 			),
 			'output_schema'       => array( 'type' => 'object' ),
-			'permission_callback' => fn() => current_user_can( 'edit_css' ),
+			'permission_callback' => fn() => current_user_can( 'janrenn_read_settings' ),
 			'execute_callback'    => function () {
 				$stylesheet = get_stylesheet();
 				return array(
@@ -1536,7 +1524,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/update-custom-css',
 		array(
 			'label'               => __( 'Update Custom CSS', 'ms-wp-abilities' ),
@@ -1596,7 +1584,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-site-settings',
 		array(
 			'label'               => __( 'Get Site Settings', 'ms-wp-abilities' ),
@@ -1607,7 +1595,7 @@ function mswpa_register_abilities() {
 				'properties' => array(),
 			),
 			'output_schema'       => array( 'type' => 'object' ),
-			'permission_callback' => fn() => current_user_can( 'manage_options' ),
+			'permission_callback' => fn() => current_user_can( 'janrenn_read_settings' ),
 			'execute_callback'    => function () {
 				return array(
 					'blogname'            => get_option( 'blogname' ),
@@ -1631,7 +1619,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-menus',
 		array(
 			'label'               => __( 'Get Menus', 'ms-wp-abilities' ),
@@ -1650,7 +1638,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'edit_theme_options' ),
+			'permission_callback' => fn() => current_user_can( 'read_private_posts' ),
 			'execute_callback'    => function ( $input ) {
 				$menus  = wp_get_nav_menus();
 				$result = array();
@@ -1691,7 +1679,7 @@ function mswpa_register_abilities() {
 	// PLUGINS
 	// =========================================================================
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-plugins',
 		array(
 			'label'               => __( 'Get Plugins', 'ms-wp-abilities' ),
@@ -1711,7 +1699,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'activate_plugins' ),
+			'permission_callback' => fn() => current_user_can( 'janrenn_read_components' ),
 			'execute_callback'    => function ( $input ) {
 				if ( ! function_exists( 'get_plugins' ) ) {
 					require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -1750,7 +1738,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/install-plugin',
 		array(
 			'label'               => __( 'Install Plugin', 'ms-wp-abilities' ),
@@ -1840,7 +1828,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/activate-plugin',
 		array(
 			'label'               => __( 'Activate Plugin', 'ms-wp-abilities' ),
@@ -1887,7 +1875,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/update-plugin',
 		array(
 			'label'               => __( 'Update Plugin', 'ms-wp-abilities' ),
@@ -1948,7 +1936,7 @@ function mswpa_register_abilities() {
 	// THEMES
 	// =========================================================================
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-themes',
 		array(
 			'label'               => __( 'Get Themes', 'ms-wp-abilities' ),
@@ -1962,7 +1950,7 @@ function mswpa_register_abilities() {
 				'type'  => 'array',
 				'items' => array( 'type' => 'object' ),
 			),
-			'permission_callback' => fn() => current_user_can( 'switch_themes' ),
+			'permission_callback' => fn() => current_user_can( 'janrenn_read_components' ),
 			'execute_callback'    => function () {
 				$themes        = wp_get_themes();
 				$active_theme  = get_option( 'stylesheet' );
@@ -1987,7 +1975,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/update-theme',
 		array(
 			'label'               => __( 'Update Theme', 'ms-wp-abilities' ),
@@ -2047,7 +2035,7 @@ function mswpa_register_abilities() {
 	// UPDATES
 	// =========================================================================
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/get-available-updates',
 		array(
 			'label'               => __( 'Get Available Updates', 'ms-wp-abilities' ),
@@ -2058,7 +2046,7 @@ function mswpa_register_abilities() {
 				'properties' => array(),
 			),
 			'output_schema'       => array( 'type' => 'object' ),
-			'permission_callback' => fn() => current_user_can( 'update_plugins' ),
+			'permission_callback' => fn() => current_user_can( 'janrenn_read_components' ),
 			'execute_callback'    => function () {
 				if ( ! function_exists( 'get_plugins' ) ) {
 					require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -2127,7 +2115,7 @@ function mswpa_register_abilities() {
 	// hard-blocked here for a short list of especially destructive routes
 	// regardless of what was agreed in conversation.
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/rest-get',
 		array(
 			'label'               => __( 'REST Get', 'ms-wp-abilities' ),
@@ -2176,7 +2164,7 @@ function mswpa_register_abilities() {
 		)
 	);
 
-	mswpa_register_ability(
+	wp_register_ability(
 		'ms-wp-abilities/rest-write',
 		array(
 			'label'               => __( 'REST Write', 'ms-wp-abilities' ),
@@ -2274,20 +2262,16 @@ function mswpa_confirmation_gate_available(): bool {
 }
 
 /**
- * Whether an ability needs confirmation, looked up by its canonical name.
+ * Whether an ability needs confirmation.
  *
- * Canonicalizing first means a `miriamschwab/` alias answers exactly as its
- * canonical ability does (2026-12-05).
- *
- * @param string $ability_name Ability name, canonical or alias.
+ * @param string $ability_name Registered ability name.
  * @return bool True when the ability carries a confirmation tag.
  */
 function mswpa_ability_needs_confirmation( string $ability_name ): bool {
-	$canonical = mswpa_canonical_ability_name( $ability_name );
-	if ( '' === $canonical || ! wp_has_ability( $canonical ) ) {
+	if ( '' === $ability_name || ! wp_has_ability( $ability_name ) ) {
 		return false;
 	}
-	$ability = wp_get_ability( $canonical );
+	$ability = wp_get_ability( $ability_name );
 	return $ability instanceof WP_Ability && mswpa_confirmation_config( $ability->get_meta() )['tagged'];
 }
 
@@ -2320,10 +2304,9 @@ function mswpa_confirmation_tagged_abilities(): array {
 			continue;
 		}
 		if ( mswpa_confirmation_ability_is_exposed( $ability ) ) {
-			$names[ mswpa_canonical_ability_name( $ability->get_name() ) ] = true;
+			$names[] = $ability->get_name();
 		}
 	}
-	$names = array_keys( $names );
 	sort( $names, SORT_STRING );
 	return $names;
 }
@@ -2417,9 +2400,7 @@ add_filter( 'mcp_adapter_pre_tool_call', 'mswpa_confirmation_block_bypass', 10, 
  * Refuse a tagged ability called any way but through the confirmation tool.
  *
  * Covers `mcp-adapter-execute-ability` (looking through to the ability it would
- * run) and any ability-backed tool on any server whose ability is tagged. Every
- * name is canonicalized, so an alias doesn't get around it. Without this block an
- * agent could skip the form, so don't remove it to "simplify" the gate.
+ * run) and any ability-backed tool on any server whose ability is tagged.
  *
  * Only the MCP path: the core abilities REST API for other plugins' tagged
  * abilities stays as it is (Decision 28, choice 5).
@@ -2480,7 +2461,7 @@ function mswpa_confirmation_state( string $op = 'get', string $outcome = '', str
 	if ( 'begin' === $op ) {
 		$state = array(
 			'outcome' => $outcome,
-			'ability' => mswpa_canonical_ability_name( $ability ),
+			'ability' => $ability,
 			'logged'  => false,
 		);
 	} elseif ( 'logged' === $op ) {
@@ -2503,7 +2484,7 @@ function mswpa_confirmation_state( string $op = 'get', string $outcome = '', str
  */
 function mswpa_confirmation_current_outcome( string $ability_name ): string {
 	$state = mswpa_confirmation_state();
-	if ( '' === $state['outcome'] || $state['logged'] || mswpa_canonical_ability_name( $ability_name ) !== $state['ability'] ) {
+	if ( '' === $state['outcome'] || $state['logged'] || $ability_name !== $state['ability'] ) {
 		return '';
 	}
 	return $state['outcome'];
@@ -2579,7 +2560,7 @@ function mswpa_confirmation_run( WP_Ability $ability, $input, string $outcome ) 
 		$result = $ability->execute( $input );
 		$state  = mswpa_confirmation_state();
 		if ( ! $state['logged'] ) {
-			mswpa_audit_record( mswpa_canonical_ability_name( $ability->get_name() ), $input, $outcome );
+			mswpa_audit_record( $ability->get_name(), $input, $outcome );
 		}
 	} finally {
 		mswpa_confirmation_state( 'end' );
@@ -2629,8 +2610,7 @@ function mswpa_confirmation_ask( string $message, string $id ) {
  */
 function mswpa_confirmation_tool_handler( $args, $context = null ) {
 	$args      = is_array( $args ) ? $args : array();
-	$requested = isset( $args['ability_name'] ) && is_string( $args['ability_name'] ) ? $args['ability_name'] : '';
-	$canonical = mswpa_canonical_ability_name( $requested );
+	$canonical = isset( $args['ability_name'] ) && is_string( $args['ability_name'] ) ? $args['ability_name'] : '';
 	$ability   = ( '' !== $canonical && wp_has_ability( $canonical ) ) ? wp_get_ability( $canonical ) : null;
 
 	// 1. Only registered, MCP-exposed, tagged abilities.
@@ -2640,7 +2620,7 @@ function mswpa_confirmation_tool_handler( $args, $context = null ) {
 			sprintf(
 				/* translators: %s: ability name. */
 				__( 'Ability "%s" is not available through MCP on this site.', 'ms-wp-abilities' ),
-				$requested
+				$canonical
 			)
 		);
 	}
@@ -3721,7 +3701,7 @@ function mswpa_plugin_action_links( $links ) {
  * Get the namespace portion of an ability name (the part before the slash).
  *
  * @param string $name Full ability name, e.g. "ms-wp-abilities/get-posts".
- * @return string Namespace, e.g. "miriamschwab".
+ * @return string Namespace, e.g. "ms-wp-abilities".
  */
 function mswpa_ability_namespace( string $name ): string {
 	$slash = strpos( $name, '/' );
