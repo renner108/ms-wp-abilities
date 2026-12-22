@@ -24,7 +24,7 @@ All writes, `preview-post-update` and `rest-get` retain their upstream permissio
 
 Thirteen read abilities declare `readonly: true`, `destructive: false` and `idempotent: true`: `get-posts`, `get-pages`, `get-post-meta`, `get-post-types`, `get-categories`, `get-tags`, `get-media`, `get-users`, `get-custom-css`, `get-menus`, `get-plugins`, `get-themes` and `get-available-updates`. Each was reviewed in code and run twice on WordPress 7.2 with all database writes and HTTP requests recorded.
 
-On the first call, `get-custom-css` and `get-themes` can store an internal WordPress lookup cache (`custom_css_post_id` in the theme mods and the `theme_roots` transient), as ordinary page views and update checks do. They change no content or settings.
+On the first call, `get-custom-css`, `get-themes` and `get-available-updates` can store an internal WordPress lookup cache (`custom_css_post_id` in the theme mods for the first one, the `theme_roots` transient for the other two), as ordinary page views and update checks do. They change no content or settings.
 
 All other abilities stay without annotations, including `rest-get`, which runs any GET route, `preview-post-update`, which stores a preview, and `get-site-settings`, which is not exposed. The annotations are information for agents. They grant no permission and do not change which abilities are exposed.
 
