@@ -354,3 +354,41 @@ function mswpa_add_required_capabilities( array $args, string $ability_name, boo
 	$args['required_capabilities'] = array_values( $declared );
 	return $args;
 }
+
+/**
+ * Annotate the read abilities whose behavior was verified as read-only.
+ *
+ * An explicit list, not the `write` flag of the policy table: that flag decides
+ * what reaches the audit log, and it is also false for rest-get, which runs any
+ * GET route, and for preview-post-update, which stores a preview. An ability
+ * missing here stays without annotations, which clients treat as a write.
+ *
+ * @param array  $args         Ability registration args.
+ * @param string $ability_name Ability being registered.
+ * @return array Filtered registration args.
+ */
+function mswpa_add_read_annotations( array $args, string $ability_name ): array {
+	$reads = array(
+		'ms-wp-abilities/get-posts',
+		'ms-wp-abilities/get-pages',
+		'ms-wp-abilities/get-post-meta',
+		'ms-wp-abilities/get-post-types',
+		'ms-wp-abilities/get-categories',
+		'ms-wp-abilities/get-tags',
+		'ms-wp-abilities/get-media',
+		'ms-wp-abilities/get-users',
+		'ms-wp-abilities/get-custom-css',
+		'ms-wp-abilities/get-menus',
+		'ms-wp-abilities/get-plugins',
+		'ms-wp-abilities/get-themes',
+		'ms-wp-abilities/get-available-updates',
+	);
+	if ( in_array( $ability_name, $reads, true ) ) {
+		$args['meta']['annotations'] = array(
+			'readonly'    => true,
+			'destructive' => false,
+			'idempotent'  => true,
+		);
+	}
+	return $args;
+}

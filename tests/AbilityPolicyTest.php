@@ -466,4 +466,138 @@ class AbilityPolicyTest extends TestCase {
 		);
 		$this->assertSame( array( 'read_private_posts' ), $args['required_capabilities'], 'The policy capability must not be listed twice.' );
 	}
+
+	// ---------------------------------------------------------------------
+	// Read annotations.
+	// ---------------------------------------------------------------------
+
+	/**
+	 * The abilities verified as read-only, spelled out.
+	 *
+	 * Changing this list has to be a deliberate edit, made after the ability's
+	 * behavior was reviewed.
+	 *
+	 * @return string[]
+	 */
+	private static function annotatedReads(): array {
+		return array(
+			'ms-wp-abilities/get-posts',
+			'ms-wp-abilities/get-pages',
+			'ms-wp-abilities/get-post-meta',
+			'ms-wp-abilities/get-post-types',
+			'ms-wp-abilities/get-categories',
+			'ms-wp-abilities/get-tags',
+			'ms-wp-abilities/get-media',
+			'ms-wp-abilities/get-users',
+			'ms-wp-abilities/get-custom-css',
+			'ms-wp-abilities/get-menus',
+			'ms-wp-abilities/get-plugins',
+			'ms-wp-abilities/get-themes',
+			'ms-wp-abilities/get-available-updates',
+		);
+	}
+
+	/**
+	 * Of all registered abilities, exactly the verified reads are annotated.
+	 *
+	 * @return void
+	 */
+	public function testExactlyTheVerifiedReadsAreAnnotated(): void {
+		$annotated = array();
+		foreach ( array_keys( $this->registeredAbilities() ) as $name ) {
+			$args = mswpa_add_read_annotations( array(), $name );
+			if ( array() === $args ) {
+				continue;
+			}
+			$annotated[] = $name;
+			$this->assertSame(
+				array(
+					'readonly'    => true,
+					'destructive' => false,
+					'idempotent'  => true,
+				),
+				$args['meta']['annotations'],
+				sprintf( '%s has the wrong annotations.', $name )
+			);
+		}
+		$expected = self::annotatedReads();
+		sort( $expected );
+		sort( $annotated );
+		$this->assertSame( $expected, $annotated );
+	}
+
+	/**
+	 * Every annotated ability is registered, classified, and not a write.
+	 *
+	 * @return void
+	 */
+	public function testAnnotatedReadsAreRegisteredAndNotWrites(): void {
+		$registered = $this->registeredAbilities();
+		$policy     = mswpa_ability_policy();
+		foreach ( self::annotatedReads() as $name ) {
+			$this->assertArrayHasKey( $name, $registered, sprintf( '%s is not registered.', $name ) );
+			$this->assertArrayHasKey( $name, $policy, sprintf( '%s is not in the policy table.', $name ) );
+			$this->assertFalse( $policy[ $name ]['write'], sprintf( '%s is annotated as a read but flagged as a write.', $name ) );
+		}
+	}
+
+	/**
+	 * Everything else passes through unchanged.
+	 *
+	 * That is every other ability of this plugin (the writes, rest-get,
+	 * preview-post-update and get-site-settings), and foreign or unknown names.
+	 *
+	 * @return void
+	 */
+	public function testOtherAbilitiesGetNoAnnotations(): void {
+		$others = array_diff( array_keys( mswpa_ability_policy() ), self::annotatedReads() );
+		$this->assertContains( 'ms-wp-abilities/rest-get', $others );
+		$this->assertContains( 'ms-wp-abilities/preview-post-update', $others );
+		$this->assertContains( 'ms-wp-abilities/get-site-settings', $others );
+		$this->assertContains( 'ms-wp-abilities/rest-write', $others );
+
+		$others   = array_merge( $others, array_column( self::foreignAbilityNames(), 0 ) );
+		$others[] = 'ms-wp-abilities/not-a-real-ability';
+		$args     = array(
+			'label' => 'X',
+			'meta'  => array( 'mcp' => array( 'public' => true ) ),
+		);
+		foreach ( $others as $name ) {
+			$this->assertSame( $args, mswpa_add_read_annotations( $args, $name ), sprintf( '%s must be left unchanged.', $name ) );
+		}
+	}
+
+	/**
+	 * Annotating keeps the other args and the other meta keys.
+	 *
+	 * @return void
+	 */
+	public function testAnnotationsKeepOtherMeta(): void {
+		$args = array(
+			'label' => 'X',
+			'meta'  => array(
+				'mcp'          => array( 'public' => true ),
+				'show_in_rest' => false,
+			),
+		);
+		foreach ( self::annotatedReads() as $name ) {
+			$result = mswpa_add_read_annotations( $args, $name );
+			$this->assertArrayHasKey( 'annotations', $result['meta'] );
+			unset( $result['meta']['annotations'] );
+			$this->assertSame( $args, $result, sprintf( '%s lost or changed other args.', $name ) );
+		}
+	}
+
+	/**
+	 * The main plugin file hooks the annotation filter.
+	 *
+	 * @return void
+	 */
+	public function testAnnotationFilterIsHooked(): void {
+		$source = (string) file_get_contents( __DIR__ . '/../ms-wp-abilities/ms-wp-abilities.php' );
+		$this->assertMatchesRegularExpression(
+			"/^add_filter\( 'wp_register_ability_args', 'mswpa_add_read_annotations', 10, 2 \);$/m",
+			$source
+		);
+	}
 }

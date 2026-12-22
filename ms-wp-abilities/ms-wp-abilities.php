@@ -3,7 +3,7 @@
  * Plugin Name:       MS WordPress Abilities / janrenn FORK
  * Plugin URI:        https://miriamschwab.me/plugins/ms-wp-abilities
  * Description:       Registers WordPress core and custom abilities for MCP Adapter access, enabling AI agents to interact with this WordPress site.
- * Version:           1.17.2.1
+ * Version:           1.17.2.2
  * Update URI:        false
  * Author:            Miriam Schwab
  * Author URI:        https://miriamschwab.me
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MSWPA_VERSION', '1.17.2.1' );
+define( 'MSWPA_VERSION', '1.17.2.2' );
 define( 'MSWPA_PREVIEW_EXPIRY_SECS', 600 );
 define( 'MSWPA_ABILITIES_SNAPSHOT_OPTION', 'mswpa_abilities_snapshot' );
 define( 'MSWPA_AUDIT_LOG_OPTION', 'mswpa_write_log' );
@@ -104,6 +104,8 @@ function mswpa_enable_core_abilities_mcp_access( array $args, string $ability_na
 // where one of those is wrong, not the case where it is absent.
 
 add_filter( 'wp_register_ability_args', 'mswpa_force_no_rest_exposure', 10, 2 );
+
+add_filter( 'wp_register_ability_args', 'mswpa_add_read_annotations', 10, 2 );
 
 add_filter( 'wp_register_ability_args', 'mswpa_declare_required_capabilities', 10, 2 );
 /**
