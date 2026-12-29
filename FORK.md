@@ -48,6 +48,8 @@ With this constant in `wp-config.php`, only the 14 reads stay registered: the 13
 - Abilities of WordPress core and other plugins are not affected. The `execute-ability-with-confirmation` tool on the adapter's default server stays, because other plugins' abilities can use it.
 - **Tools → WP Abilities** says when the mode is on. On the first visit after a switch, it also lists the abilities that disappeared or came back.
 
+**Status (2026-12-29): kept, not used, not to be extended.** The JR-mu-plugins layer already closes every plugin's abilities by default, and roles limit the rest. A switch in one plugin adds almost nothing to that and does not scale to plugins we do not fork. Put MCP protection there, not here.
+
 The constant decides what exists on the site. It does not replace roles: the permissions of the 14 reads are the same in both modes.
 
 ## Verification
