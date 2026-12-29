@@ -4,7 +4,7 @@ Tags: ai, mcp, abilities, rest-api, agents
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.17.2.2
+Stable tag: 1.17.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -80,6 +80,10 @@ On WordPress 7.1 and later, the page also shows **recent write activity**: the l
 Eight abilities change things that are hard to take back: `apply-post-update`, `trash-post`, `update-custom-css`, `install-plugin`, `activate-plugin`, `update-plugin`, `update-theme` and `rest-write`. With MCP Adapter 0.7 or later, these run through a separate tool, `execute-ability-with-confirmation`. It shows the user a form describing the exact change (for example, which post goes to the trash) and runs only after they allow it. `execute-ability` refuses these abilities and points the agent to the confirmation tool. An approval works once, expires after 10 minutes, and only for the same user, application password, ability and parameters. If the client can't show forms, the ability runs as it does without the gate, and the audit trail records that it ran unconfirmed. Without MCP Adapter 0.7, the agent is asked to describe the change and wait for the user's yes, as before.
 
 Post content updates are staged by `preview-post-update` and committed by `apply-post-update`. A short list of especially destructive routes is blocked in `rest-write` regardless of approval; see `rest-write` above.
+
+**Read-only mode (wpXpress fork)**
+
+Add `define( 'MSWPA_READ_ONLY', true );` to `wp-config.php` and only the 14 abilities that read stay registered. The 13 writes, `rest-get`, which can call any GET route, and `preview-post-update`, which stores a preview, are not available to any client, and the upload route for one-time links is off. Without the constant nothing changes.
 
 **Requirements**
 

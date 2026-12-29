@@ -15,7 +15,9 @@ function plugin_basename( $file ) {
 	return basename( dirname( $file ) ) . '/' . basename( $file );
 }
 
-function add_action( ...$args ) {}
+function add_action( ...$args ) {
+	$GLOBALS['mswpa_namespace_test']['actions'][] = $args;
+}
 function add_filter( ...$args ) {}
 function register_deactivation_hook( $file, $callback ) {}
 
@@ -24,6 +26,24 @@ function wp_register_ability( $name, $args ) {
 		throw new LogicException( 'Duplicate registration: ' . $name );
 	}
 	$GLOBALS['mswpa_namespace_test']['abilities'][ $name ] = $args;
+}
+
+function wp_get_abilities() {
+	return array_map(
+		static fn( $name ) => new Mswpa_Test_Ability_Stand_In( $name ),
+		array_keys( $GLOBALS['mswpa_namespace_test']['abilities'] )
+	);
+}
+
+function wp_unregister_ability( $name ) {
+	if ( ! isset( $GLOBALS['mswpa_namespace_test']['abilities'][ $name ] ) ) {
+		throw new LogicException( 'Not registered: ' . $name );
+	}
+	unset( $GLOBALS['mswpa_namespace_test']['abilities'][ $name ] );
+}
+
+function register_rest_route( $route_namespace, $route, $args ) {
+	$GLOBALS['mswpa_namespace_test']['routes'][] = $route_namespace . $route;
 }
 
 function current_user_can( $cap, ...$args ) {
@@ -90,11 +110,27 @@ class WP_Error {
  * scans tests/ for symbols, and a second, empty WP_Ability would hide the real class's methods.
  */
 final class Mswpa_Test_Ability_Stand_In {
+	private string $name;
+
+	public function __construct( string $name = '' ) {
+		$this->name = $name;
+	}
+
+	public function get_name(): string {
+		return $this->name;
+	}
+
 	public function get_required_capabilities(): array {
 		return array();
 	}
 }
 class_alias( 'Mswpa_Test_Ability_Stand_In', 'WP_Ability' );
+
+/** The one REST constant the upload route needs, aliased for the same reason. */
+final class Mswpa_Test_Rest_Server_Stand_In {
+	public const CREATABLE = 'POST';
+}
+class_alias( 'Mswpa_Test_Rest_Server_Stand_In', 'WP_REST_Server' );
 
 function is_wp_error( $value ) {
 	return $value instanceof WP_Error;

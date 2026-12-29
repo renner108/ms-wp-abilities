@@ -1,8 +1,8 @@
 # MS WordPress Abilities / janrenn FORK
 
-wpXpress version **1.17.2.2** is based on [Miriam Schwab's v1.17.2](https://github.com/miriamschwab/ms-wp-abilities/releases/tag/v1.17.2) (`79956fc99e95ee09f5d1737f84fc6097bf50566b`). The upstream license and changelog are preserved.
+wpXpress version **1.17.2.3** is based on [Miriam Schwab's v1.17.2](https://github.com/miriamschwab/ms-wp-abilities/releases/tag/v1.17.2) (`79956fc99e95ee09f5d1737f84fc6097bf50566b`). The upstream license and changelog are preserved.
 
-The fork registers 29 abilities under `ms-wp-abilities/`. Clients and approval rules must use these names. The `miriamschwab/` aliases are gone. The category ID remains `miriamschwab`.
+The fork registers 29 abilities under `ms-wp-abilities/`, or 14 in [read-only mode](#read-only-mode). Clients and approval rules must use these names. The `miriamschwab/` aliases are gone. The category ID remains `miriamschwab`.
 
 ## Changed read permissions
 
@@ -28,9 +28,33 @@ On the first call, `get-custom-css`, `get-themes` and `get-available-updates` ca
 
 All other abilities stay without annotations, including `rest-get`, which runs any GET route, `preview-post-update`, which stores a preview, and `get-site-settings`, which is not exposed. The annotations are information for agents. They grant no permission and do not change which abilities are exposed.
 
+## Read-only mode
+
+```php
+define( 'MSWPA_READ_ONLY', true );
+```
+
+With this constant in `wp-config.php`, only the 14 reads stay registered: the 13 annotated ones and `get-site-settings`. Without it nothing changes.
+
+| Left out | Abilities |
+|---|---|
+| Writes (13) | `create-post`, `patch-post-content`, `apply-post-update`, `trash-post`, `create-term`, `update-media-meta`, `request-media-upload`, `update-custom-css`, `install-plugin`, `activate-plugin`, `update-plugin`, `update-theme`, `rest-write` |
+| Not flagged as writes (2) | `rest-get`, which runs any GET route, and `preview-post-update`, which stores a preview and is useless without `apply-post-update` |
+
+- The abilities are taken out of the registry at the end of `wp_abilities_api_init`, before any request can list or run them. No role, not even an administrator, reaches them through MCP.
+- What stays is an explicit list. An ability added later, by an upstream merge for example, is left out until someone reviews it and adds it to `mswpa_verified_read_abilities()`.
+- The REST route for one-time upload links is not registered either, so links issued before the mode was turned on stop working.
+- Any value PHP treats as true turns the mode on, including the string `'false'`. To turn it off, set `false` or remove the line.
+- Abilities of WordPress core and other plugins are not affected. The `execute-ability-with-confirmation` tool on the adapter's default server stays, because other plugins' abilities can use it.
+- **Tools → WP Abilities** says when the mode is on. On the first visit after a switch, it also lists the abilities that disappeared or came back.
+
+The constant decides what exists on the site. It does not replace roles: the permissions of the 14 reads are the same in both modes.
+
 ## Verification
 
-PHPUnit passes 339 of 339 tests. Accepted on UAT on 2026-12-22 (WordPress 7.2, PHP 8.5.14). This version has not been deployed to production.
+PHPUnit passes 352 of 352 tests on PHP 8.4.26 and 8.5.13. On an isolated WordPress 7.2 with MCP Adapter 0.7.3 (2026-12-29), an administrator discovered 29 abilities without the constant and 14 with it. `create-post`, `rest-get` and `preview-post-update` could not be run in read-only mode.
+
+Version 1.17.2.2 was accepted on UAT on 2026-12-22 (WordPress 7.2, PHP 8.5.14). Version 1.17.2.3 was installed on UAT on 2026-12-29. With the constant, Tools → WP Abilities listed the expected 14 abilities and reported the other 15 as gone. It has not been deployed to production.
 
 On UAT, `get-site-settings` is intentionally not exposed in Tools → MCP Access because it duplicates `core/settings-get`, which requires the same `janrenn_read_settings` capability. MCP discovery therefore lists 13 of the 14 remapped read abilities there, and a lookup of `get-site-settings` returns "not found". The ability is still registered by the plugin.
 

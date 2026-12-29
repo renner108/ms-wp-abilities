@@ -60,6 +60,10 @@ The same page has a **Default author** setting. Pick the account your AI tools c
 
 On WordPress 7.1 and later, the page also shows **recent write activity**: the last 100 calls to abilities that change something, with who ran them, when, the identifying fields (such as a post ID), and for the eight abilities that need confirmation, whether the user confirmed or declined.
 
+## Read-only mode (wpXpress fork)
+
+`define( 'MSWPA_READ_ONLY', true );` in `wp-config.php` leaves only the 14 abilities that read registered. See [FORK.md](FORK.md#read-only-mode).
+
 ## Security
 
 This plugin grants real, broad control over the WordPress site to whatever MCP client connects to it — it can create and publish content, install and activate plugins, update themes, and issue arbitrary REST API writes. Before installing:

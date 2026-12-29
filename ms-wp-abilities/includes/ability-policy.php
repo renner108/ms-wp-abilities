@@ -356,19 +356,16 @@ function mswpa_add_required_capabilities( array $args, string $ability_name, boo
 }
 
 /**
- * Annotate the read abilities whose behavior was verified as read-only.
+ * The read abilities whose behavior was verified as read-only.
  *
  * An explicit list, not the `write` flag of the policy table: that flag decides
  * what reaches the audit log, and it is also false for rest-get, which runs any
- * GET route, and for preview-post-update, which stores a preview. An ability
- * missing here stays without annotations, which clients treat as a write.
+ * GET route, and for preview-post-update, which stores a preview.
  *
- * @param array  $args         Ability registration args.
- * @param string $ability_name Ability being registered.
- * @return array Filtered registration args.
+ * @return string[] Ability names.
  */
-function mswpa_add_read_annotations( array $args, string $ability_name ): array {
-	$reads = array(
+function mswpa_verified_read_abilities(): array {
+	return array(
 		'ms-wp-abilities/get-posts',
 		'ms-wp-abilities/get-pages',
 		'ms-wp-abilities/get-post-meta',
@@ -383,7 +380,49 @@ function mswpa_add_read_annotations( array $args, string $ability_name ): array 
 		'ms-wp-abilities/get-themes',
 		'ms-wp-abilities/get-available-updates',
 	);
-	if ( in_array( $ability_name, $reads, true ) ) {
+}
+
+/**
+ * Whether the site turned on read-only mode.
+ *
+ * Set by the MSWPA_READ_ONLY constant in wp-config.php. Any value PHP treats as
+ * true turns the mode on, so a mistyped value such as the string 'false' fails
+ * to the safe side. Without the constant nothing changes.
+ *
+ * @return bool True in read-only mode.
+ */
+function mswpa_is_read_only_mode(): bool {
+	return defined( 'MSWPA_READ_ONLY' ) && (bool) constant( 'MSWPA_READ_ONLY' );
+}
+
+/**
+ * Whether one of this plugin's abilities stays registered in read-only mode.
+ *
+ * Only the verified reads do, plus get-site-settings, which returns a fixed list
+ * of options but carries no annotation because it duplicates core/settings-get.
+ * Everything else is left out by default, including abilities added later and
+ * the two that are not flagged as writes: rest-get and preview-post-update.
+ *
+ * @param string $ability_name Ability name, with its namespace.
+ * @return bool True when the ability may stay registered.
+ */
+function mswpa_is_allowed_in_read_only_mode( string $ability_name ): bool {
+	return 'ms-wp-abilities/get-site-settings' === $ability_name
+		|| in_array( $ability_name, mswpa_verified_read_abilities(), true );
+}
+
+/**
+ * Annotate the read abilities whose behavior was verified as read-only.
+ *
+ * An ability missing from mswpa_verified_read_abilities() stays without
+ * annotations, which clients treat as a write.
+ *
+ * @param array  $args         Ability registration args.
+ * @param string $ability_name Ability being registered.
+ * @return array Filtered registration args.
+ */
+function mswpa_add_read_annotations( array $args, string $ability_name ): array {
+	if ( in_array( $ability_name, mswpa_verified_read_abilities(), true ) ) {
 		$args['meta']['annotations'] = array(
 			'readonly'    => true,
 			'destructive' => false,

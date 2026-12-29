@@ -3,7 +3,7 @@
  * Plugin Name:       MS WordPress Abilities / janrenn FORK
  * Plugin URI:        https://miriamschwab.me/plugins/ms-wp-abilities
  * Description:       Registers WordPress core and custom abilities for MCP Adapter access, enabling AI agents to interact with this WordPress site.
- * Version:           1.17.2.2
+ * Version:           1.17.2.3
  * Update URI:        false
  * Author:            Miriam Schwab
  * Author URI:        https://miriamschwab.me
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MSWPA_VERSION', '1.17.2.2' );
+define( 'MSWPA_VERSION', '1.17.2.3' );
 define( 'MSWPA_PREVIEW_EXPIRY_SECS', 600 );
 define( 'MSWPA_ABILITIES_SNAPSHOT_OPTION', 'mswpa_abilities_snapshot' );
 define( 'MSWPA_AUDIT_LOG_OPTION', 'mswpa_write_log' );
@@ -2241,6 +2241,32 @@ function mswpa_register_abilities() {
 }
 
 // -------------------------------------------------------------------------
+// Read-only mode (MSWPA_READ_ONLY). See includes/ability-policy.php.
+// -------------------------------------------------------------------------
+add_action( 'wp_abilities_api_init', 'mswpa_remove_abilities_in_read_only_mode', PHP_INT_MAX );
+/**
+ * In read-only mode, keep only this plugin's verified reads in the registry.
+ *
+ * Runs last on the hook that builds the registry, before anything can list or
+ * run an ability. It goes through what is registered under this plugin's
+ * namespace instead of through a list of writes, so an ability added later is
+ * left out until someone reviews it. Other plugins' abilities are not touched.
+ *
+ * @return void
+ */
+function mswpa_remove_abilities_in_read_only_mode(): void {
+	if ( ! mswpa_is_read_only_mode() ) {
+		return;
+	}
+	foreach ( wp_get_abilities() as $ability ) {
+		$name = $ability->get_name();
+		if ( mswpa_is_own_ability( $name ) && ! mswpa_is_allowed_in_read_only_mode( $name ) ) {
+			wp_unregister_ability( $name );
+		}
+	}
+}
+
+// -------------------------------------------------------------------------
 // Confirmation gate: risky abilities confirmed by the user through MCP
 // elicitation. The pure logic is in includes/confirmation-gate.php; this part
 // touches WordPress and the MCP Adapter. Decision 28,
@@ -3475,9 +3501,15 @@ add_action( 'rest_api_init', 'mswpa_register_upload_route' );
 /**
  * Register the route files are sent to with a one-time token.
  *
+ * Not in read-only mode, so a link issued before the mode was turned on stops
+ * working with it.
+ *
  * @return void
  */
 function mswpa_register_upload_route() {
+	if ( mswpa_is_read_only_mode() ) {
+		return;
+	}
 	register_rest_route(
 		MSWPA_UPLOAD_REST_NAMESPACE,
 		MSWPA_UPLOAD_REST_ROUTE,
@@ -3833,6 +3865,20 @@ function mswpa_render_admin_page() {
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'WP Abilities', 'ms-wp-abilities' ); ?></h1>
+
+		<?php if ( mswpa_is_read_only_mode() ) : ?>
+			<div class="notice notice-info">
+				<p>
+					<?php
+					printf(
+						/* translators: %s: name of a PHP constant. */
+						esc_html__( 'Read-only mode is on (%s). Of this plugin\'s abilities, only the ones that read are registered, and uploads through one-time links are off. Other plugins\' abilities are not affected.', 'ms-wp-abilities' ),
+						'<code>MSWPA_READ_ONLY</code>'
+					);
+					?>
+				</p>
+			</div>
+		<?php endif; ?>
 
 		<?php mswpa_render_default_author_settings(); ?>
 
